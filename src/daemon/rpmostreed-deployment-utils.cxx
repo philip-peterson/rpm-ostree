@@ -780,10 +780,16 @@ rpmostreed_update_generate_variant (OstreeDeployment *booted_deployment,
         }
       else
         {
-          // Make this an operation we allow to fail, see the other call
+          // Make this an operation we allow to fail, see the other call.
+          // Query the container image commit itself, not the booted deployment's
+          // commit: with layered packages the latter is a client-side merge commit
+          // that lacks the ostree.manifest-digest metadata, which made the cached
+          // update (and thus `upgrade --check` / GUI update checks) silently miss
+          // available container updates.
           try
             {
-              auto state = rpmostreecxx::query_container_image_commit (*repo, current_checksum);
+              auto state
+                  = rpmostreecxx::query_container_image_commit (*repo, current_base_checksum);
               container_changed
                   = rpmostreecxx::deployment_add_manifest_diff (*dict, state->cached_update_diff);
               if (state->cached_update_diff.version.size () > 0)
